@@ -4,7 +4,7 @@ from typing import Any
 
 import gymnasium as gym
 
-from rl_lab.contracts import SLIP
+from rl_lab.contracts import MAP, ROWS, COLS, START, MOVES, REWARDS, STEP_REWARD, SLIP
 
 
 class DeliveryEnv(gym.Env[int, int]):
@@ -19,7 +19,9 @@ class DeliveryEnv(gym.Env[int, int]):
         if not 0 <= slip <= 1:
             raise ValueError("slip must be between 0 and 1.")
         self.slip = slip
-        raise NotImplementedError("Set up the action and observation spaces in DeliveryEnv.__init__.")
+        self.observation_space = gym.spaces.Discrete(ROWS * COLS)  # 35 cells
+        self.action_space = gym.spaces.Discrete(4)                # Up, Right, Down, Left
+        self.state = START
 
     def reset(self, *, seed: int | None = None,
               options: dict[str, Any] | None = None) -> tuple[int, dict[str, Any]]:
@@ -29,7 +31,9 @@ class DeliveryEnv(gym.Env[int, int]):
             seed: Gymnasium RNG seed for reproducible transitions. None keeps the current RNG.
             options: Optional reset settings from Gymnasium callers. This maze has none.
         """
-        raise NotImplementedError("Implement DeliveryEnv.reset, including Gymnasium seeding.")
+        super().reset(seed=seed)  # seeds self.np_random
+        self.state = START
+        return self.state, {}
 
     def step(self, action: int) -> tuple[int, float, bool, bool, dict[str, Any]]:
         """Return (next observation, reward, terminated, truncated, info).
@@ -39,4 +43,40 @@ class DeliveryEnv(gym.Env[int, int]):
 
         The info fields describe the executed direction and the outcome.
         """
-        raise NotImplementedError("Implement DeliveryEnv.step using the maze rules in Part 4.")
+        #bt4of f3ln direction el 7asl (slip/wala l2)
+        actual = action
+        if self.np_random.random() < self.slip: #random no bet 0 to 1
+            if self.np_random.random() < 0.5:
+                actual = (action - 1) % 4   # perpendicular one way
+            else:
+                actual = (action + 1) % 4   # perpendicular other way
+        #bt7wel move
+        # return cells no to row w column
+        row = self.state // COLS
+        col = self.state % COLS
+        new_row = row + MOVES[actual][0]
+        new_col = col + MOVES[actual][1]
+        #check the new row is between 0 and 4
+        # the new column is between 0 and 6
+        # the new cell is not a wall
+        if new_row >= 0 and new_row < ROWS and new_col >= 0 and new_col < COLS and MAP[new_row][new_col] != "#":
+            row = new_row
+            col = new_col
+        self.state = row * COLS + col
+        #rewarding
+        tile = MAP[row][col]
+        if tile == "G":
+            reward = REWARDS["G"]
+            terminated = True
+            outcome = "goal"
+        elif tile == "X":
+            reward = REWARDS["X"]
+            terminated = True
+            outcome = "hazard"
+        else:
+            reward = STEP_REWARD
+            terminated = False
+            outcome = None
+
+        info = {"actual_action": actual, "outcome": outcome}
+        return self.state, reward, terminated, False, info
