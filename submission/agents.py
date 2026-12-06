@@ -12,7 +12,20 @@ def choose_action(values: ArrayLike, epsilon: float, rng: np.random.Generator) -
         epsilon: Probability of choosing an action through exploration.
         rng: Supplied random generator for exploration and greedy ties.
     """
-    raise NotImplementedError("Implement epsilon-greedy action selection.")
+    values = np.asarray(values, dtype=float)
+    n = len(values)
+
+    # Explore
+    if rng.random() < epsilon:
+        return int(rng.integers(n)) #law 3ltool pick awal option robot prefere up 3ltool law everyhting is 0 unfaitr bais
+
+    # Exploit->PICK ACTION WITH HEIGHEST Q VALUE
+    best = values.max()
+    best_actions = []
+    for a in range(n):
+        if values[a] == best:
+            best_actions.append(a)
+    return int(best_actions[rng.integers(len(best_actions))])
 
 
 def q_learning_update(current: float, reward: float, next_values: ArrayLike, *, alpha: float,
@@ -27,7 +40,11 @@ def q_learning_update(current: float, reward: float, next_values: ArrayLike, *, 
         gamma: Discount factor for future rewards.
         terminated: Whether the transition reached a true terminal state.
     """
-    raise NotImplementedError("Implement the Q-learning update.")
+    if terminated:
+        target = reward
+    else:
+        target = reward + gamma * float(np.max(next_values))   # best next action
+    return float(current + alpha * (target - current))
 
 
 def sarsa_update(current: float, reward: float, next_values: ArrayLike, next_action: int | None, *,
@@ -43,4 +60,8 @@ def sarsa_update(current: float, reward: float, next_values: ArrayLike, next_act
         gamma: Discount factor for future rewards.
         terminated: Whether the transition reached a true terminal state.
     """
-    raise NotImplementedError("Implement the SARSA update.")
+    if terminated:
+        target = reward
+    else:
+        target = reward + gamma * float(next_values[next_action])   # the action we will really take
+    return float(current + alpha * (target - current))
